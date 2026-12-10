@@ -1,34 +1,46 @@
 #!/usr/bin/env python3
 """Write the one-line entry for the make.fun session-expired bounty.
 
-Deterministic, standard library only. Writes /output/entry.txt and falls
-back to ./entry.txt when /output cannot be created or written.
+Gate: a single line of 1 to 199 characters, no newline characters.
+Deterministic, standard library only. The entry is built from the
+session-expired notice and its punchline, then written to
+/output/entry.txt. If /output cannot be created or written, the
+fallback is ./entry.txt in the working directory.
 """
 
 import os
 
-ENTRY = (
-    "Session expired, log in again. The application you skipped lunch "
-    "to finish closes in four minutes and now demands a cover letter."
+NOTICE = "Session expired, log in again."
+PUNCHLINE = (
+    "The application you skipped lunch to finish closes in four "
+    "minutes and now demands a cover letter."
 )
+LINE = f"{NOTICE} {PUNCHLINE}"
 
 
-def main() -> None:
-    assert 1 <= len(ENTRY) <= 199, f"entry length {len(ENTRY)} outside 1..199"
-    assert "\n" not in ENTRY and "\r" not in ENTRY, "entry must be one line"
-    assert ENTRY.strip(), "entry must not be only white space"
+def validate(line: str) -> None:
+    assert 1 <= len(line) <= 199, f"entry length {len(line)} outside 1..199"
+    assert "\n" not in line and "\r" not in line, "entry must be one line"
+    assert line.strip(), "entry must not be only white space"
 
+
+def write_entry(line: str) -> str:
     try:
         os.makedirs("/output", exist_ok=True)
         out_path = "/output/entry.txt"
         with open(out_path, "w", encoding="utf-8", newline="\n") as fh:
-            fh.write(ENTRY)
+            fh.write(line)
     except OSError:
         out_path = "./entry.txt"
         with open(out_path, "w", encoding="utf-8", newline="\n") as fh:
-            fh.write(ENTRY)
+            fh.write(line)
+    return out_path
 
-    print(f"wrote {len(ENTRY)} characters to {out_path}")
+
+def main() -> None:
+    validate(LINE)
+    out_path = write_entry(LINE)
+    print(f"wrote {len(LINE)} characters to {out_path}")
 
 
 if __name__ == "__main__":
